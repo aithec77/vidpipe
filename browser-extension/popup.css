@@ -1,0 +1,32 @@
+:root { color-scheme: light dark; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --blue:#2783DE; --green:#46A171; --red:#E56458; --muted:#777; --border:#ddd; --surface:#f7f7f6; }
+* { box-sizing: border-box; }
+body { width: 360px; margin: 0; color: #2c2c2b; background: #fff; }
+header { display:flex; gap:10px; align-items:center; padding:16px; border-bottom:1px solid var(--border); }
+.mark { width:34px; height:34px; border-radius:9px; display:grid; place-items:center; color:white; background:var(--blue); font-weight:800; font-size:17px; }
+h1 { margin:0; font-size:16px; } header p { margin:2px 0 0; color:var(--muted); }
+section { padding:14px 16px; border-bottom:1px solid var(--border); }
+.label, label { display:block; color:var(--muted); font-size:11px; margin-bottom:5px; }
+.title { font-weight:650; margin-bottom:3px; }.ellipsis { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.settings { background:var(--surface); }.two { display:grid; grid-template-columns:90px 1fr; gap:10px; }
+input { width:100%; margin-top:5px; border:1px solid var(--border); border-radius:7px; padding:8px; background:#fff; color:#222; }
+button { border:1px solid var(--border); border-radius:7px; padding:8px 11px; background:#fff; color:#222; cursor:pointer; }
+button:disabled { opacity:.45; cursor:not-allowed; }.primary,.send { background:var(--blue); color:#fff; border-color:var(--blue); }.quiet { background:#fff; }
+#test { width:100%; margin-top:8px; }.status { margin-top:7px; font-size:12px; }.muted { color:var(--muted); }.ok { color:var(--green); }.bad { color:var(--red); }
+.metrics { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }.metrics div { border:1px solid var(--border); border-radius:8px; padding:9px; }.metrics strong { display:block; font-size:20px; }.metrics span { color:var(--muted); font-size:11px; }
+.actions { display:grid; grid-template-columns:1fr 88px; gap:8px; margin-top:10px; }.send { width:100%; margin-top:8px; }
+.list-head { display:flex; justify-content:space-between; gap:12px; align-items:end; margin:12px 0 6px; }.list-head span { color:var(--muted); font-size:10px; text-align:right; max-width:190px; }
+.candidate-list { max-height:240px; overflow:auto; display:grid; gap:7px; }.candidate-empty { color:var(--muted); padding:12px; border:1px dashed var(--border); border-radius:8px; text-align:center; font-size:11px; }
+.candidate { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:9px; border:1px solid var(--border); border-radius:8px; background:#fff; }.candidate-title { display:flex; align-items:center; gap:6px; min-width:0; }.candidate-title strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; }.kind { flex:none; padding:1px 5px; border-radius:999px; background:#e5f2fc; color:#1f6fb9; font-size:9px; font-weight:700; }.candidate-meta { color:var(--muted); font-size:10px; margin-top:3px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }.candidate button { padding:6px 8px; font-size:11px; color:#fff; background:var(--blue); border-color:var(--blue); }
+/* Every block that sets its own background must set its own text colour too.
+   These panels used to inherit the body colour, so a dark OS theme painted
+   near-white text on a near-white panel: readable only when selected. */
+.message { margin:12px 16px 0; padding:10px; border-radius:7px; background:#e5f2fc; color:#123c5c; }.message.bad { background:#fdeceb; color:#8a2b21; }
+.advice { margin:10px 0 0; padding:9px 10px; border-radius:7px; font-size:11px; border:1px solid var(--border); background:var(--surface); color:#3d3d3b; }.advice.bad { background:#fdeceb; color:#8a2b21; border-color:#f1c7c2; }
+footer { padding:12px 16px 16px; color:var(--muted); font-size:11px; }
+@media (prefers-color-scheme: dark) {
+  :root { --muted:#a4a4a2; --border:#4a4a48; }
+  body { color:#eee; background:#191919; } section,header { border-color:#383836; }.settings { background:#202020; } input,button,.quiet,.candidate { background:#262625; color:#eee; border-color:#4a4a48; }.metrics div { border-color:#383836; }
+  .message { background:#16324a; color:#dcebfb; }.message.bad { background:#3b1f1c; color:#ffd8d2; }
+  .advice { background:#202020; color:#d9d9d7; border-color:#3a3a38; }.advice.bad { background:#3b1f1c; color:#ffd8d2; border-color:#5c2c26; }
+  .kind { background:#1f3a52; color:#a0d1f6; }
+}

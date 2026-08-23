@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# yt-dlp runtime artefacts (managed at runtime, see vidpipe/ytdlp.py)
+tools/bin/
+tools/bundled/
+tools/active.json

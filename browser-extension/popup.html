@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vidpipe capture</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="mark">V</div>
+    <div><h1>Vidpipe capture</h1><p>Current tab → local Vidpipe</p></div>
+  </header>
+
+  <section>
+    <div class="label">Active tab</div>
+    <div id="tabTitle" class="title">Loading…</div>
+    <div id="tabUrl" class="muted ellipsis"></div>
+  </section>
+
+  <section class="settings">
+    <div class="two">
+      <label>Port<input id="port" type="number" min="1024" max="65535" value="8677"></label>
+      <label>Pairing code<input id="code" type="text" placeholder="from Vidpipe GUI" autocomplete="off"></label>
+    </div>
+    <button id="test" class="quiet">Test local bridge</button>
+    <div id="bridge" class="status muted">Not tested</div>
+  </section>
+
+  <section>
+    <div class="metrics">
+      <div><strong id="candidateCount">0</strong><span>media requests</span></div>
+      <div><strong id="drmCount">0</strong><span>DRM signals</span></div>
+    </div>
+    <div id="captureState" class="status muted">Capture is stopped</div>
+    <div class="list-head"><strong>Found media</strong><span>Choose one, or let Vidpipe pick the best match.</span></div>
+    <div id="candidateList" class="candidate-list">
+      <div class="candidate-empty">Start capture and press Play to discover media.</div>
+    </div>
+    <!-- Advice about the page. Written by the refresh timer, so it must never
+         share an element with the result of a button press. -->
+    <div id="advice" class="advice" hidden></div>
+    <div class="actions">
+      <button id="start" class="primary">Start capture</button>
+      <button id="stop" class="quiet">Stop</button>
+    </div>
+    <button id="send" class="send" disabled>Download best match</button>
+  </section>
+
+  <div id="message" class="message" hidden></div>
+  <footer>No cookies, passwords or authorization headers are copied. DRM stops the job.</footer>
+  <script src="popup.js"></script>
+</body>
+</html>

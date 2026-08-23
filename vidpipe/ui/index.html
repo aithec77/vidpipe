@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="vidpipe-token" content="__VIDPIPE_TOKEN__">
+  <meta name="vidpipe-extension-code" content="__VIDPIPE_EXTENSION_CODE__">
+<title>Vidpipe</title>
+<style>
+  :root {
+    --text: #2C2C2B;
+    --text-muted: #7D7A75;
+    --canvas: #FFFFFF;
+    --surface: #F9F8F7;
+    --surface-strong: #F0EFED;
+    --border: #E6E5E3;
+    --blue: #2783DE;
+    --blue-soft: #E5F2FC;
+    --green: #46A171;
+    --orange: #D5803B;
+    --red: #E56458;
+    --radius: 8px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text: #F1F0EE;
+      --text-muted: #9B9895;
+      --canvas: #191919;
+      --surface: #202020;
+      --surface-strong: #262625;
+      --border: #383836;
+      --blue: #5E9FE8;
+      --blue-soft: #1C2B3A;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--canvas); color: var(--text);
+    font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; line-height: 1.3; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 16px; margin: 0 0 12px; letter-spacing: -0.005em; }
+  p { margin: 0; }
+  .muted { color: var(--text-muted); }
+  .small { font-size: 14px; }
+  .mono { font-family: var(--mono); font-size: 14px; }
+  header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 24px; margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; margin-bottom: 24px;
+  }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1 1 320px; min-width: 240px; }
+  label { display: block; font-size: 14px; color: var(--text-muted); margin-bottom: 4px; }
+  input[type="text"], input[type="number"], select {
+    width: 100%; min-height: 44px; padding: 8px 12px; color: var(--text);
+    background: var(--canvas); border: 1px solid var(--border);
+    border-radius: var(--radius); font: 16px/1.5 var(--font);
+  }
+  input[type="text"]:focus-visible, select:focus-visible, button:focus-visible,
+  input[type="range"]:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--blue); outline-offset: 2px;
+  }
+  button {
+    min-height: 44px; padding: 8px 16px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--canvas); color: var(--text);
+    font: 500 15px/1.4 var(--font); cursor: pointer;
+  }
+  button:hover { background: var(--surface-strong); }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.primary:hover { filter: brightness(0.95); }
+  button.link {
+    min-height: 32px; padding: 4px 8px; border: none; background: none;
+    color: var(--blue); font-size: 14px;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .seg button {
+    min-height: 40px; border: none; border-right: 1px solid var(--border);
+    border-radius: 0; background: var(--canvas); font-size: 14px;
+  }
+  .seg button:last-child { border-right: none; }
+  .seg button[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--canvas);
+    font-size: 14px; white-space: nowrap;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex: none; }
+  .dot.ok { background: var(--green); }
+  .dot.warn { background: var(--orange); }
+  .dot.bad { background: var(--red); }
+  .dot.run { background: var(--blue); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .levels { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+  .level {
+    flex: 1 1 200px; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--canvas); padding: 12px 16px;
+  }
+  .level.active { border-color: var(--blue); background: var(--blue-soft); }
+  .level.done { border-color: var(--green); }
+  .level.failed { border-color: var(--red); }
+  .level .name { font-weight: 600; font-size: 15px; }
+  .level .state { font-size: 14px; color: var(--text-muted); }
+  .arrow { align-self: center; color: var(--text-muted); font-size: 14px; }
+  .bar { height: 8px; border-radius: 999px; background: var(--surface-strong); overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--blue); width: 0; transition: width 0.3s ease; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-weight: 600; color: var(--text-muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.url { max-width: 340px; overflow-wrap: anywhere; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 13px;
+    border: 1px solid var(--border); background: var(--canvas);
+  }
+  .badge.done { border-color: var(--green); color: var(--green); }
+  .badge.failed { border-color: var(--red); color: var(--red); }
+  .badge.running { border-color: var(--blue); color: var(--blue); }
+  @media (max-width: 700px) {
+    #queueWrap table, #queueWrap tbody { display: block; width: 100%; }
+    #queueWrap tr { display: block; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; margin-top: 10px; }
+    #queueWrap tr:first-child { display: none; }
+    #queueWrap td { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; width: 100%; max-width: none; padding: 6px 0; border: 0; overflow-wrap: anywhere; }
+    #queueWrap td::before { color: var(--text-muted); font-size: 11px; font-family: var(--font); text-transform: uppercase; letter-spacing: .04em; }
+    #queueWrap td:nth-child(1)::before { content: "Job"; }
+    #queueWrap td:nth-child(2)::before { content: "URL"; }
+    #queueWrap td:nth-child(3)::before { content: "Status"; }
+    #queueWrap td:nth-child(4)::before { content: "Level"; }
+    #queueWrap td:nth-child(5)::before { content: "Result"; }
+    #queueWrap td:nth-child(6) { display: block; text-align: right; }
+    #queueWrap td:nth-child(6)::before { display: none; }
+  }
+  .callout {
+    display: flex; gap: 12px; padding: 16px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--canvas); margin-bottom: 16px;
+  }
+  .callout.bad { border-color: var(--red); }
+  .callout.info { border-color: var(--blue); background: var(--blue-soft); }
+  .callout .icon { font-size: 18px; line-height: 1.3; }
+  .log { margin: 0; padding: 0; list-style: none; }
+  .log li {
+    display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .log li:last-child { border-bottom: none; }
+  .log .tag { flex: none; width: 28px; font-family: var(--mono); color: var(--text-muted); }
+  details { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px; }
+  summary { cursor: pointer; font-size: 14px; font-weight: 500; min-height: 32px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 4px 0; }
+  .kv span:last-child { color: var(--text-muted); font-family: var(--mono); }
+  .checkline { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; }
+  input[type="range"] { width: 100%; }
+  .empty { text-align: center; padding: 48px 24px; color: var(--text-muted); }
+  footer { color: var(--text-muted); font-size: 14px; border-top: 1px solid var(--border); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>Vidpipe</h1>
+    <p class="muted small">yt-dlp first, generic parse second, browser capture last. Audio and subtitles verified before the file is handed to you.</p>
+  </div>
+  <div class="row">
+    <span class="chip" id="engineChip"><span class="dot" id="engineDot"></span><span id="engineText">engine …</span></span>
+    <button id="updateBtn">Check engine update</button>
+  </div>
+</header>
+
+<div id="banner"></div>
+
+<section class="card">
+  <h2>Add a download</h2>
+  <div class="row">
+    <div class="grow">
+      <label for="url">Video or page URL</label>
+      <input id="url" type="text" placeholder="https://… (page URL or direct .m3u8 / .mpd / .mp4)" autocomplete="off">
+    </div>
+    <div>
+      <label for="presetGroup">Preset</label>
+      <div class="seg" id="presetGroup" role="group" aria-label="Preset">
+        <button type="button" data-preset="safe" aria-pressed="false">Safe</button>
+        <button type="button" data-preset="balanced" aria-pressed="true">Balanced</button>
+        <button type="button" data-preset="fast" aria-pressed="false">Fast</button>
+        <button type="button" data-preset="max-compat" aria-pressed="false">Max compat</button>
+      </div>
+    </div>
+    <div style="align-self: flex-end;">
+      <button class="primary" id="addBtn">Download</button>
+    </div>
+  </div>
+  <p class="small muted" style="margin-top:8px" id="presetHint">Balanced: 4 workers, 4 requests/s. Levels 1 → 2.</p>
+
+  <div class="callout info" style="margin-top:16px">
+    <div class="icon">E</div>
+    <div class="grow">
+      <p><b>Level 3 · Chrome extension</b> — for players that build their URLs in JavaScript</p>
+      <p class="small muted" style="margin-top:4px">Load the <code>browser-extension</code> folder in Chrome (<code>chrome://extensions</code> → Developer mode → Load unpacked), paste the pairing code below, then start capture in the video tab and press Play. No Python Playwright and no second browser required.</p>
+      <div class="row" style="margin-top:10px">
+        <span class="chip">Pairing code: <b class="mono" id="extensionCode">__VIDPIPE_EXTENSION_CODE__</b></span>
+        <button type="button" id="copyExtensionCode">Copy code</button>
+      </div>
+      <p class="small muted" style="margin-top:8px">The extension sends only page/media URLs, MIME and size to this local server. It never copies cookies, passwords or Authorization headers. Any EME/licence signal stops the job.</p>
+    </div>
+  </div>
+
+  <details id="advanced">
+    <summary>Advanced: quality, subtitles, throttle, level override</summary>
+    <div class="grid" style="margin-top:16px">
+      <div>
+        <label for="quality">Max quality</label>
+        <select id="quality">
+          <option value="best">Best available</option>
+          <option value="2160p">2160p</option>
+          <option value="1440p">1440p</option>
+          <option value="1080p">1080p</option>
+          <option value="720p">720p</option>
+          <option value="480p">480p</option>
+          <option value="360p">360p</option>
+          <option value="audio">Audio only</option>
+        </select>
+      </div>
+      <div>
+        <label for="container">Container</label>
+        <select id="container">
+          <option value="mkv">MKV (keeps any codec + subs)</option>
+          <option value="mp4">MP4 (most compatible)</option>
+        </select>
+      </div>
+      <div>
+        <label for="level">Level</label>
+        <select id="level">
+          <option value="">Automatic fallback</option>
+          <option value="1">Level 1 only — yt-dlp</option>
+          <option value="2">Level 2 only — generic parse</option>
+          <option value="3">Level 3 only — browser capture</option>
+        </select>
+      </div>
+      <div>
+        <label for="workers">Segment workers: <b id="workersOut">4</b></label>
+        <input id="workers" type="range" min="1" max="16" step="1" value="4">
+        <p class="small muted" id="workersHint">Conservative. Raising this is the fastest way to get rate-limited.</p>
+        <div class="checkline"><input type="checkbox" id="risk"><label for="risk" style="margin:0">Allow more than 8 workers (accept the ban risk)</label></div>
+      </div>
+      <div>
+        <label for="subLangs">Subtitle languages</label>
+        <input id="subLangs" type="text" value="ru,en" placeholder="ru,en">
+      </div>
+      <div>
+        <label for="maxRate">Speed limit (MB/s, 0 = unlimited)</label>
+        <input id="maxRate" type="number" min="0" max="1024" step="0.5" value="0">
+      </div>
+      <div>
+        <label>Extras</label>
+        <div class="checkline"><input type="checkbox" id="subs" checked><label for="subs" style="margin:0">Subtitles (embed when possible)</label></div>
+        <div class="checkline"><input type="checkbox" id="chapters" checked><label for="chapters" style="margin:0">Chapters</label></div>
+        <div class="checkline"><input type="checkbox" id="sniffer"><label for="sniffer" style="margin:0">Allow automatic Playwright fallback</label></div>
+        <div class="checkline"><input type="checkbox" id="headed"><label for="headed" style="margin:0">Show the fallback browser window</label></div>
+        <p class="small muted" id="snifferStatus" style="margin-top:6px">Playwright fallback: checking…</p>
+      </div>
+    </div>
+  </details>
+</section>
+
+<section class="card">
+  <h2>Pipeline</h2>
+  <div class="levels" id="levels">
+    <div class="level" data-level="1"><div class="name">Level 1 · yt-dlp</div><div class="state">idle</div></div>
+    <div class="arrow">→</div>
+    <div class="level" data-level="2"><div class="name">Level 2 · generic parse</div><div class="state">idle</div></div>
+    <div class="arrow">→</div>
+    <div class="level" data-level="3"><div class="name">Level 3 · browser capture</div><div class="state">off</div></div>
+  </div>
+
+  <div id="activeWrap" style="margin-top:24px" hidden>
+    <div class="row" style="justify-content:space-between">
+      <p class="small mono" id="activeUrl"></p>
+      <button class="link" id="cancelBtn">Cancel</button>
+    </div>
+    <div class="bar" style="margin:8px 0"><span id="barFill"></span></div>
+    <p class="small muted" id="activeStats">waiting…</p>
+  </div>
+
+  <details open style="margin-top:16px">
+    <summary>Why this level (last job)</summary>
+    <ul class="log" id="log"><li><span class="tag">—</span><span class="muted">No job has run yet in this session.</span></li></ul>
+  </details>
+</section>
+
+<section class="card">
+  <div class="row" style="justify-content:space-between; margin-bottom:12px">
+    <h2 style="margin:0">Queue</h2>
+    <button class="link" id="clearBtn">Clear finished</button>
+  </div>
+  <div id="queueWrap"></div>
+</section>
+
+<footer>
+  <div class="grid">
+    <div>
+      <div class="kv"><span>Output folder <button type="button" class="link" id="openOutBtn">Open</button></span><span id="outDir">…</span></div>
+      <div class="kv"><span>Throttle</span><span id="throttle">…</span></div>
+    </div>
+    <div>
+      <div class="kv"><span>Engine</span><span id="engineFoot">…</span></div>
+      <div class="kv"><span>Policy</span><span><a href="../../POLICY.md">no DRM, no paywalls</a></span></div>
+    </div>
+  </div>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var tokenMeta = document.querySelector('meta[name="vidpipe-token"]');
+  var token = tokenMeta ? tokenMeta.getAttribute("content") : "";
+  var extensionMeta = document.querySelector('meta[name="vidpipe-extension-code"]');
+  var extensionCode = extensionMeta ? extensionMeta.getAttribute("content") : "";
+  var DEMO = !token || token.indexOf("__VIDPIPE") === 0 || location.protocol === "file:";
+  var params = new URLSearchParams(location.search);
+  var demoState = params.get("state") || "main";
+  var state = null;
+  var activeJob = null;
+  var logEntries = [];
+  var browserCaptureReady = null;
+  var latestJobDetail = null;
+
+  var PRESET_HINTS = {
+    "safe": "Safe: 2 workers, 1 request/s, one job at a time. Levels 1 \u2192 2.",
+    "balanced": "Balanced: 4 workers, 4 requests/s. Levels 1 \u2192 2.",
+    "fast": "Fast: 8 workers, 10 requests/s. Higher throughput, higher chance of a 429.",
+    "max-compat": "Max compat: 3 workers, MKV output, Level 3 browser capture enabled."
+  };
+  var PRESET_WORKERS = { "safe": 2, "balanced": 4, "fast": 8, "max-compat": 3 };
+
+  function $(id) { return document.getElementById(id); }
+  function snifferEnabled(config) {
+    if (!config) { return false; }
+    return config.sniffer_enabled !== undefined ? !!config.sniffer_enabled : !!config.sniffer;
+  }
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) { node.className = cls; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  }
+  function bytes(value) {
+    if (!value) { return "0 B"; }
+    var units = ["B", "KB", "MB", "GB", "TB"], index = 0, size = Number(value);
+    while (size >= 1024 && index < units.length - 1) { size /= 1024; index += 1; }
+    return size.toFixed(size >= 100 || index === 0 ? 0 : 1) + " " + units[index];
+  }
+  function secs(value) {
+    if (value === null || value === undefined) { return "--"; }
+    var total = Math.round(Number(value));
+    if (total < 60) { return total + "s"; }
+    return Math.floor(total / 60) + "m" + String(total % 60).padStart(2, "0") + "s";
+  }
+
+  // ---- transport -------------------------------------------------------
+  function api(path, options) {
+    options = options || {};
+    options.headers = Object.assign({ "Content-Type": "application/json", "X-Vidpipe-Token": token }, options.headers || {});
+    return fetch(path, options).then(function (response) {
+      if (!response.ok) { throw new Error("HTTP " + response.status); }
+      return response.json();
+    });
+  }
+
+  function banner(kind, icon, title, body) {
+    var wrap = $("banner");
+    wrap.innerHTML = "";
+    if (!kind) { return; }
+    var box = el("div", "callout " + kind);
+    box.appendChild(el("div", "icon", icon));
+    var text = el("div");
+    text.appendChild(el("p", null, title));
+    if (body) {
+      var sub = el("p", "small muted", body);
+      sub.style.marginTop = "4px";
+      text.appendChild(sub);
+    }
+    box.appendChild(text);
+    wrap.appendChild(box);
+  }
+
+  // ---- rendering -------------------------------------------------------
+  function renderEngine(engine) {
+    var age = engine && engine.age_days;
+    var dot = $("engineDot"), text = $("engineText");
+    var label = "yt-dlp " + (engine && engine.version ? engine.version : "unknown");
+    dot.className = "dot" + (age === null || age === undefined ? "" : (age <= 7 ? " ok" : " warn"));
+    text.textContent = label + (age === null || age === undefined ? "" : " \u00b7 " + age + "d old");
+    $("engineFoot").textContent = label + (engine && engine.source ? " (" + engine.source + ")" : "");
+  }
+
+  function levelStates(job) {
+    var enabled = state && snifferEnabled(state.config);
+    var browserState = !enabled ? "Chrome extension · waiting" :
+      (browserCaptureReady === false ? "extension ready · Playwright fallback unavailable" :
+        (browserCaptureReady === true ? "extension + Playwright ready" : "extension ready · checking fallback"));
+    var map = { 1: "idle", 2: "idle", 3: browserState };
+    var classes = { 1: "", 2: "", 3: "" };
+    if (job && job.attempts) {
+      job.attempts.forEach(function (attempt) {
+        map[attempt.level] = attempt.status + (attempt.reason ? " \u00b7 " + attempt.reason : "");
+        classes[attempt.level] = attempt.status === "ok" ? "done" : (attempt.status === "running" ? "active" : "failed");
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".level"), function (node) {
+      var level = node.getAttribute("data-level");
+      node.className = "level " + (classes[level] || "");
+      node.querySelector(".state").textContent = map[level];
+    });
+  }
+
+  function renderLog(job) {
+    var list = $("log");
+    list.innerHTML = "";
+    var rows = [];
+    if (job && job.attempts && job.attempts.length) {
+      job.attempts.forEach(function (attempt) {
+        rows.push(["L" + attempt.level, attempt.name + ": " + attempt.status +
+          (attempt.reason ? " \u2014 " + attempt.reason : "") +
+          (attempt.seconds ? " (" + secs(attempt.seconds) + ")" : "")]);
+      });
+    }
+    logEntries.slice(-6).forEach(function (entry) { rows.push(["\u00b7", entry]); });
+    if (!rows.length) { rows.push(["\u2014", "No job has run yet in this session."]); }
+    rows.forEach(function (row) {
+      var item = el("li");
+      item.appendChild(el("span", "tag", row[0]));
+      item.appendChild(el("span", null, row[1]));
+      list.appendChild(item);
+    });
+  }
+
+  function renderQueue(jobs) {
+    var wrap = $("queueWrap");
+    wrap.innerHTML = "";
+    if (!jobs || !jobs.length) {
+      var empty = el("div", "empty");
+      empty.appendChild(el("p", null, "Nothing queued yet."));
+      empty.appendChild(el("p", "small", "Paste a URL above. Files land in your output folder with audio and subtitles already checked."));
+      wrap.appendChild(empty);
+      return;
+    }
+    var table = el("table");
+    var head = el("tr");
+    ["Job", "URL", "Status", "Level", "Result", ""].forEach(function (name) {
+      head.appendChild(el("th", null, name));
+    });
+    table.appendChild(head);
+    jobs.forEach(function (job) {
+      var row = el("tr");
+      row.appendChild(el("td", "mono", job.id));
+      row.appendChild(el("td", "url small", job.url));
+      var statusCell = el("td");
+      statusCell.appendChild(el("span", "badge " + job.status, job.status));
+      row.appendChild(statusCell);
+      row.appendChild(el("td", null, job.level ? "L" + job.level : "\u2014"));
+      var result = job.path || "";
+      var error = (job.result && job.result.error) || job.error || null;
+      var resultCell = el("td", "small");
+      if (error) {
+        resultCell.appendChild(el("div", null, error.user_message || error.code));
+        if (error.remediation) {
+          resultCell.appendChild(el("div", "muted", error.remediation));
+        }
+      } else {
+        resultCell.className = "small mono";
+        resultCell.textContent = result ? result.split(/[\\/]/).pop() : "";
+        var notes = (job.result && job.result.notes) || [];
+        if (notes.length) { resultCell.appendChild(el("div", "muted", notes.join(" \u00b7 "))); }
+      }
+      row.appendChild(resultCell);
+      var actions = el("td");
+      if (job.status === "pending" || job.status === "running") {
+        var cancel = el("button", "link", "Cancel");
+        cancel.onclick = function () { post("/api/jobs/" + job.id + "/cancel"); };
+        actions.appendChild(cancel);
+      } else {
+        var retry = el("button", "link", "Retry");
+        retry.onclick = function () { post("/api/jobs/" + job.id + "/retry"); };
+        actions.appendChild(retry);
+      }
+      if (job.status === "done" && job.path) {
+        var play = el("button", "link", "Play");
+        play.onclick = function () { post("/api/jobs/" + job.id + "/open", { target: "file" }); };
+        var folder = el("button", "link", "Folder");
+        folder.onclick = function () { post("/api/jobs/" + job.id + "/open", { target: "folder" }); };
+        actions.appendChild(play);
+        actions.appendChild(folder);
+      }
+      row.appendChild(actions);
+      table.appendChild(row);
+    });
+    wrap.appendChild(table);
+  }
+
+  function renderConfig(config) {
+    if (!config) { return; }
+    $("outDir").textContent = config.output_dir || "";
+    var cap = Number(config.max_bytes_per_second) || 0;
+    var capMb = Math.round(cap / 104857.6) / 10;
+    $("throttle").textContent = config.workers + " workers \u00b7 " + config.requests_per_second + " req/s" +
+      (cap > 0 ? " \u00b7 cap " + capMb + " MB/s" : "");
+    $("maxRate").value = cap > 0 ? capMb : 0;
+    var preset = config.preset || "balanced";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-preset") === preset));
+    });
+    $("presetHint").textContent = PRESET_HINTS[preset] || "";
+    if (config.workers) {
+      $("workers").value = config.workers;
+      $("workersOut").textContent = config.workers;
+    }
+    if (config.container) { $("container").value = config.container; }
+    if (config.quality) { $("quality").value = config.quality; }
+    $("risk").checked = config.acknowledged_risk === true;
+    workersHint();
+    $("sniffer").checked = snifferEnabled(config);
+    $("headed").checked = config.sniffer_headless === false;
+  }
+
+  function renderState(next) {
+    state = next;
+    renderEngine(next.ytdlp);
+    renderConfig(next.config);
+    renderQueue(next.jobs);
+    var latest = (next.jobs || []).find(function (job) {
+      return job.status === "running";
+    }) || (next.jobs || [])[0] || null;
+    var detail = latest && latest.result ? latest.result : null;
+    latestJobDetail = detail;
+    levelStates(detail);
+    renderLog(detail);
+    var running = (next.jobs || []).filter(function (job) { return job.status === "running"; });
+    if (running.length) {
+      activeJob = running[0];
+      $("activeWrap").hidden = false;
+      $("activeUrl").textContent = activeJob.url;
+    } else {
+      activeJob = null;
+      $("activeWrap").hidden = true;
+    }
+    var drm = (next.jobs || []).find(function (job) {
+      var error = (job.result && job.result.error) || null;
+      return error && (error.code === "DRM_PROTECTED" || error.code === "AUTH_REQUIRED");
+    });
+    if (drm) {
+      var error = drm.result.error;
+      banner("bad", "\u26d4", error.user_message, error.remediation);
+    } else if (next.warnings && next.warnings.length) {
+      banner("info", "\u2139", next.warnings[0], null);
+    } else {
+      banner(null);
+    }
+  }
+
+  // ---- actions ---------------------------------------------------------
+  function post(path, body) {
+    if (DEMO) { logEntries.push("demo mode: " + path + " not sent"); renderLog(null); return Promise.resolve({}); }
+    return api(path, { method: "POST", body: JSON.stringify(body || {}) })
+      .then(function (data) { refresh(); return data; })
+      .catch(function (error) { banner("bad", "\u26a0", "Request failed: " + error.message, null); });
+  }
+
+  // The cap lives in bytes/s in the config; the field speaks MB/s.
+  function maxRateBytes() {
+    var mb = Number($("maxRate").value);
+    if (!isFinite(mb) || mb < 0) { mb = 0; }
+    return Math.round(Math.min(mb, 1048576) * 1048576);
+  }
+
+  function jobConfig() {
+    var languages = $("subLangs").value.split(",").map(function (item) { return item.trim(); })
+      .filter(function (item) { return item.length; });
+    return {
+      quality: $("quality").value,
+      mux: { container: $("container").value },
+      network: { workers: Number($("workers").value), max_bytes_per_second: maxRateBytes() },
+      subtitles: { enabled: $("subs").checked, chapters: $("chapters").checked, languages: languages },
+      sniffer: { enabled: $("sniffer").checked, headless: !$("headed").checked },
+      pipeline: { order: $("sniffer").checked ? [1, 2, 3] : [1, 2] }
+    };
+  }
+
+  function checkBrowserCapture(showBanner) {
+    if (DEMO) {
+      $("snifferStatus").textContent = "Preview only — start vidpipe-gui.bat to pair the extension.";
+      return Promise.resolve(false);
+    }
+    $("snifferStatus").textContent = "Playwright fallback: checking…";
+    return api("/api/doctor").then(function (report) {
+      var check = (report.checks || []).find(function (item) {
+        return item.name === "browser capture (optional)";
+      });
+      var ready = !!(check && check.ready);
+      browserCaptureReady = ready;
+      $("snifferStatus").textContent = ready
+        ? "Playwright fallback: ready" + (check.browser ? " · " + check.browser : "")
+        : "Playwright fallback: unavailable (Chrome extension still works)";
+      $("snifferStatus").style.color = ready ? "var(--green)" : "var(--orange)";
+      if (!ready && showBanner) {
+        banner("info", "\u2139", "Playwright fallback is unavailable; use the Chrome extension instead.",
+          "Load the browser-extension folder, pair it with the code below, then capture from the video tab.");
+      }
+      levelStates(latestJobDetail);
+      return ready;
+    }).catch(function (error) {
+      browserCaptureReady = false;
+      $("snifferStatus").textContent = "Playwright fallback check failed: " + error.message;
+      levelStates(latestJobDetail);
+      return false;
+    });
+  }
+
+  function saveSnifferPreference() {
+    var enabled = $("sniffer").checked;
+    var payload = {
+      sniffer: { enabled: enabled, headless: !$("headed").checked },
+      pipeline: { order: enabled ? [1, 2, 3] : [1, 2] }
+    };
+    return post("/api/config", payload).then(function () {
+      if (enabled) { return checkBrowserCapture(true); }
+      $("snifferStatus").textContent = "Playwright fallback disabled · Chrome extension still available";
+      return false;
+    });
+  }
+
+  $("addBtn").onclick = function () {
+    var url = $("url").value.trim();
+    if (!url) { $("url").focus(); return; }
+    var level = $("level").value;
+    var body = { url: url, config: jobConfig() };
+    if (level) { body.only_level = Number(level); }
+    if (DEMO) {
+      banner("info", "\u2139", "Demo mode: this page is not connected to the downloader.",
+        "Start vidpipe-gui.bat (or run: vidpipe gui) to control real jobs.");
+      return;
+    }
+    $("addBtn").disabled = true;
+    post("/api/jobs", body).then(function () {
+      $("addBtn").disabled = false;
+      $("url").value = "";
+    });
+  };
+
+  $("url").addEventListener("keydown", function (event) {
+    if (event.key === "Enter") { $("addBtn").click(); }
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (button) {
+    button.onclick = function () {
+      var preset = button.getAttribute("data-preset");
+      Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (other) {
+        other.setAttribute("aria-pressed", String(other === button));
+      });
+      $("presetHint").textContent = PRESET_HINTS[preset] || "";
+      $("workers").value = PRESET_WORKERS[preset] || 4;
+      $("workersOut").textContent = $("workers").value;
+      if (preset === "max-compat") { $("sniffer").checked = true; $("container").value = "mkv"; }
+      post("/api/config", { preset: preset }).then(function () {
+        if (preset === "max-compat") { checkBrowserCapture(true); }
+      });
+    };
+  });
+
+  $("sniffer").onchange = saveSnifferPreference;
+  $("headed").onchange = function () {
+    if ($("headed").checked) { $("sniffer").checked = true; }
+    saveSnifferPreference();
+  };
+  $("level").onchange = function () {
+    if ($("level").value === "3" && !$("sniffer").checked) {
+      $("sniffer").checked = true;
+      saveSnifferPreference();
+    }
+  };
+
+  $("copyExtensionCode").onclick = function () {
+    if (DEMO || !extensionCode || extensionCode.indexOf("__VIDPIPE") === 0) {
+      banner("info", "\u2139", "Start vidpipe-gui.bat to get a live extension pairing code.", null);
+      return;
+    }
+    navigator.clipboard.writeText(extensionCode).then(function () {
+      $("copyExtensionCode").textContent = "Copied";
+      setTimeout(function () { $("copyExtensionCode").textContent = "Copy code"; }, 1500);
+    }).catch(function () {
+      banner("info", "\u2139", "Copy this pairing code manually: " + extensionCode, null);
+    });
+  };
+
+  function workersHint() {
+    var value = Number($("workers").value);
+    $("workersOut").textContent = $("workers").value;
+    if (value > 8 && !$("risk").checked) {
+      // Say it before the save, not after: the server clamps to 8 unless the
+      // risk is acknowledged, and a slider that silently snaps back is a bug
+      // report waiting to happen.
+      $("workersHint").textContent = "Above 8 needs the checkbox below; without it the "
+        + "server keeps 8 workers.";
+      return;
+    }
+    $("workersHint").textContent = value > 8
+      ? "Above 8 workers many hosts answer with 429 and temporary blocks. Your call."
+      : "Conservative. Raising this is the fastest way to get rate-limited.";
+  }
+
+  // These used to live only in the per-job payload, so the queue honoured them
+  // once and the next refresh redrew the widgets from the stored config: the
+  // container reverted to mkv and the slider jumped back to the preset value.
+  function saveOutputPreference() {
+    var languages = $("subLangs").value.split(",").map(function (item) { return item.trim(); })
+      .filter(function (item) { return item.length; });
+    return post("/api/config", {
+      quality: $("quality").value,
+      mux: { container: $("container").value },
+      network: { workers: Number($("workers").value), acknowledged_risk: $("risk").checked,
+                 max_bytes_per_second: maxRateBytes() },
+      subtitles: { enabled: $("subs").checked, chapters: $("chapters").checked, languages: languages }
+    });
+  }
+
+  $("workers").oninput = workersHint;
+
+  // addEventListener, not onchange: it must not clobber a handler another
+  // block already attached to the same control.
+  ["container", "quality", "workers", "risk", "subs", "chapters", "subLangs", "maxRate"].forEach(function (id) {
+    $(id).addEventListener("change", function () { saveOutputPreference(); });
+  });
+
+  $("cancelBtn").onclick = function () {
+    if (activeJob) { post("/api/jobs/" + activeJob.id + "/cancel"); }
+  };
+  $("clearBtn").onclick = function () { post("/api/queue/clear"); };
+  $("openOutBtn").onclick = function () { post("/api/output/open"); };
+  $("updateBtn").onclick = function () {
+    $("updateBtn").disabled = true;
+    post("/api/update", { force: true }).then(function (result) {
+      $("updateBtn").disabled = false;
+      if (result && result.status) {
+        logEntries.push("engine update: " + result.status + (result.version ? " \u2192 " + result.version : ""));
+        renderLog(null);
+      }
+    });
+  };
+
+  // ---- live updates ----------------------------------------------------
+  function refresh() {
+    if (DEMO) { return; }
+    api("/api/state").then(renderState).catch(function (error) {
+      banner("bad", "\u26a0", "Lost contact with the downloader (" + error.message + ").",
+        "The window that runs vidpipe gui must stay open.");
+    });
+  }
+
+  function listen() {
+    if (DEMO || !window.EventSource) { return; }
+    var source = new EventSource("/api/events?token=" + encodeURIComponent(token));
+    source.onmessage = function (message) {
+      var event;
+      try { event = JSON.parse(message.data); } catch (error) { return; }
+      if (event.type === "progress" || event.type === "segment_progress") {
+        var percent = event.percent;
+        if (percent === null || percent === undefined) {
+          if (event.total && event.done) { percent = Math.round(100 * event.done / event.total); }
+        }
+        if (percent !== null && percent !== undefined) { $("barFill").style.width = percent + "%"; }
+        var workers = state && state.config ? state.config.workers : "";
+        $("activeStats").textContent = (percent !== null && percent !== undefined ? percent + "% \u00b7 " : "") +
+          bytes(event.bytes || 0) + " \u00b7 " + bytes(event.speed || 0) + "/s \u00b7 " +
+          workers + " workers \u00b7 eta " + secs(event.eta);
+        return;
+      }
+      if (event.type === "status" || event.type === "level_start" || event.type === "warning" || event.type === "update") {
+        logEntries.push(event.message || ("level " + event.level + " " + (event.detail || "")));
+        if (event.type === "status") { $("activeStats").textContent = event.message; }
+      }
+      refresh();
+    };
+    source.onerror = function () { source.close(); setTimeout(listen, 3000); };
+  }
+
+  // ---- demo data (file:// preview and visual QA) ------------------------
+  var DEMO_STATE = {
+    config: { output_dir: "C:\\Users\\you\\Videos\\Vidpipe", preset: "balanced", workers: 4,
+              requests_per_second: 4, max_bytes_per_second: 0, container: "mkv", quality: "best", sniffer: false },
+    ytdlp: { version: "2026.08.19", age_days: 2, source: "managed" },
+    warnings: [],
+    jobs: [
+      { id: "a1b2c3d4", url: "https://example.com/lecture/42", status: "running", level: 2,
+        result: { attempts: [
+          { level: 1, name: "yt-dlp", status: "failed", reason: "unsupported URL", seconds: 3.1 },
+          { level: 2, name: "generic parse", status: "running", reason: "m3u8_in_html", seconds: 0 }
+        ] } },
+      { id: "9f8e7d6c", url: "https://example.com/watch?v=demo", status: "done", level: 1,
+        path: "C:\\Users\\you\\Videos\\Vidpipe\\Intro to signals [demo].mkv",
+        result: { attempts: [{ level: 1, name: "yt-dlp", status: "ok", reason: "1080p + audio + ru subs", seconds: 41.2 }],
+          notes: ["Kept the video without subtitle track(s): en: HTTP 404"] } },
+      { id: "55aa11bb", url: "https://paid.example.com/movie/9", status: "failed", level: null,
+        result: { error: { code: "DRM_PROTECTED",
+          user_message: "This video is DRM protected \u2014 Vidpipe cannot download it.",
+          remediation: "Vidpipe does not remove DRM. Use the service's own offline feature." },
+          attempts: [
+            { level: 1, name: "yt-dlp", status: "failed", reason: "DRM signalled", seconds: 2.4 },
+            { level: 2, name: "generic parse", status: "blocked", reason: "Widevine PSSH in manifest", seconds: 0.9 }
+          ] } }
+    ]
+  };
+
+  if (DEMO) {
+    var demo = JSON.parse(JSON.stringify(DEMO_STATE));
+    if (demoState === "empty") { demo.jobs = []; }
+    if (demoState === "stale") { demo.ytdlp = { version: "2026.05.02", age_days: 111, source: "bundled" };
+      demo.warnings = ["yt-dlp is 111 days old; many sites will fail until it updates."]; }
+    renderState(demo);
+    if (demoState !== "empty") {
+      $("barFill").style.width = "64%";
+      $("activeStats").textContent = "64% \u00b7 412 MB \u00b7 6.1 MB/s \u00b7 4 workers \u00b7 eta 1m12s";
+    }
+    banner("info", "\u2139", "Preview with sample data.",
+      "Start vidpipe-gui.bat (or run: vidpipe gui) to control real downloads.");
+    checkBrowserCapture(false);
+  } else {
+    refresh();
+    checkBrowserCapture(false);
+    listen();
+    setInterval(refresh, 2500);
+  }
+})();
+</script>
+</body>
+</html>
